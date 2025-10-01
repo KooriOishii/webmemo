@@ -1,0 +1,66 @@
+/* モバイル最適のための微調整 */
+.vlist-container {
+  min-height: 60vh;
+  max-height: 70vh;
+  overflow: auto;
+  background: var(--bs-body-bg);
+}
+
+/* 行カード風 */
+.memo-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: .5rem .75rem;
+  padding: .75rem .9rem;
+  border-bottom: 1px solid var(--bs-border-color);
+}
+.memo-row:hover {
+  background: rgba(0,0,0,.03);
+  cursor: pointer;
+}
+.memo-title {
+  font-weight: 600;
+  line-height: 1.35;
+  text-decoration: underline;
+  text-decoration-thickness: .06em;
+  text-underline-offset: 3px;
+}
+.memo-title.no-link {
+  text-decoration: none;
+  cursor: default;
+}
+.memo-body {
+  color: var(--bs-secondary-color);
+  white-space: pre-wrap;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 3; /* 3行省略 */
+  -webkit-box-orient: vertical;
+}
+.memo-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem;
+}
+.memo-tag {
+  font-size: .75rem;
+}
+.memo-actions {
+  display: flex;
+  align-items: start;
+  gap: .5rem;
+}
+.badge-done {
+  background: var(--bs-success-bg-subtle);
+  color: var(--bs-success-text);
+  border: 1px solid var(--bs-success-border-subtle);
+}
+.badge-undone {
+  background: var(--bs-warning-bg-subtle);
+  color: var(--bs-warning-text);
+  border: 1px solid var(--bs-warning-border-subtle);
+}
+
+#list-sentinel {
+  opacity: .6;
+}

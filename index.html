@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="ja" data-bs-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>メモ表示（CSVエクスポート）</title>
+  <!-- Bootstrap -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="assets/styles.css" rel="stylesheet">
+  <!-- Icons（必要なら） -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+</head>
+<body>
+  <!-- ヘッダ -->
+  <nav class="navbar navbar-expand-lg bg-body-tertiary sticky-top shadow-sm">
+    <div class="container-fluid">
+      <span class="navbar-brand fw-semibold">メモ表示</span>
+      <div class="d-flex gap-2 ms-auto align-items-center">
+        <span class="small text-secondary me-2" id="signin-status">認証待ち...</span>
+        <button id="btn-signin" class="btn btn-outline-primary btn-sm">Googleでログイン</button>
+        <button id="btn-signout" class="btn btn-outline-secondary btn-sm d-none">ログアウト</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ツールバー -->
+  <section class="container py-3">
+    <div class="row gy-2 align-items-end">
+      <div class="col-12 col-md-5">
+        <label class="form-label small mb-1">検索</label>
+        <div class="input-group">
+          <input type="search" class="form-control" id="q" placeholder="キーワード（部分一致）">
+          <button class="btn btn-outline-secondary" id="btn-clear"><i class="bi bi-x-lg"></i></button>
+        </div>
+      </div>
+      <div class="col-12 col-md-4">
+        <label class="form-label small mb-1">検索対象（単一選択）</label>
+        <div class="d-flex flex-wrap gap-2" id="search-scope">
+          <div class="form-check">
+            <input class="form-check-input" type="radio" name="scope" id="scope-all" value="all" checked>
+            <label class="form-check-label" for="scope-all">全体</label>
+          </div>
+          <div class="form-check">
+            <input class="form-check-input" type="radio" name="scope" id="scope-titleurl" value="titleurl">
+            <label class="form-check-label" for="scope-titleurl">タイトル(+URL)</label>
+          </div>
+          <div class="form-check">
+            <input class="form-check-input" type="radio" name="scope" id="scope-tags" value="tags">
+            <label class="form-check-label" for="scope-tags">タグ</label>
+          </div>
+          <div class="form-check">
+            <input class="form-check-input" type="radio" name="scope" id="scope-body" value="body">
+            <label class="form-check-label" for="scope-body">メモ</label>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label small mb-1">完了フィルタ</label>
+        <select id="done-filter" class="form-select">
+          <option value="both" selected>両方</option>
+          <option value="undone">未完のみ</option>
+          <option value="done">完了のみ</option>
+        </select>
+      </div>
+      <div class="col-6 col-md-1 text-md-end">
+        <button id="btn-new" class="btn btn-primary w-100"><i class="bi bi-plus-lg me-1"></i>新規</button>
+      </div>
+      <div class="col-12 col-md-12 d-flex gap-2 justify-content-end">
+        <button id="btn-export" class="btn btn-outline-success btn-sm"><i class="bi bi-download me-1"></i>CSVを書き出し</button>
+        <span class="small text-secondary" id="sync-state">—</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- リスト -->
+  <section class="container pb-5">
+    <div id="list-container" class="vlist-container border rounded-3"></div>
+    <div id="list-sentinel" class="text-center text-secondary small py-3">スクロールで読み込み...</div>
+  </section>
+
+  <!-- モーダル（編集） -->
+  <div class="modal fade" id="editModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <form id="editForm">
+          <div class="modal-header">
+            <h5 class="modal-title">メモを編集</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="閉じる"></button>
+          </div>
+          <div class="modal-body">
+            <!-- タイトル（リンク化は一覧側で実施） -->
+            <div class="mb-3">
+              <label class="form-label">タイトル</label>
+              <input type="text" class="form-control" id="f-title" required>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">URL（UIでは非表示。タイトルはリンクになります）</label>
+              <input type="url" class="form-control" id="f-url" placeholder="https://...">
+            </div>
+            <div class="mb-3">
+              <label class="form-label">タグ（; 区切り）</label>
+              <input type="text" class="form-control" id="f-tags" placeholder="tag1;tag2">
+            </div>
+            <div class="mb-3">
+              <label class="form-label">メモ</label>
+              <textarea class="form-control" id="f-body" rows="4"></textarea>
+            </div>
+            <div class="form-check mb-2">
+              <input class="form-check-input" type="checkbox" id="f-done">
+              <label class="form-check-label" for="f-done">完了</label>
+            </div>
+            <!-- コメントはUI非表示のためフォーム無し -->
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline-danger me-auto" id="btn-delete"><i class="bi bi-trash"></i></button>
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">閉じる</button>
+            <button type="submit" class="btn btn-primary">保存</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- トースト（削除のみ） -->
+  <div class="toast-container position-fixed bottom-0 end-0 p-3">
+    <div id="undoToast" class="toast align-items-center text-bg-dark border-0" role="alert" aria-live="assertive" aria-atomic="true" data-bs-delay="3000">
+      <div class="d-flex">
+        <div class="toast-body">
+          削除しました
+        </div>
+        <div class="me-2 my-auto">
+          <button type="button" class="btn btn-sm btn-light" id="btn-undo">元に戻す</button>
+        </div>
+        <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="閉じる"></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- JS -->
+  <script src="https://cdn.jsdelivr.net/npm/dayjs@1.11.13/dayjs.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dayjs@1.11.13/plugin/utc.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dayjs@1.11.13/plugin/timezone.js"></script>
+  <script>dayjs.extend(window.dayjs_plugin_utc); dayjs.extend(window.dayjs_plugin_timezone); dayjs.tz.setDefault('Asia/Tokyo');</script>
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.5.3/papaparse.min.js"></script>
+
+  <!-- Firebase v10 Modular CDN -->
+  <script type="module" src="assets/app.js"></script>
+</body>
+</html>
